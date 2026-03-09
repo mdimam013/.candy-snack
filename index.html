@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<title>Candy Snake Game</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --primary: #d81b60;
+    --bg: #ffecf6;
+    --surface: #ffffff;
+    --text-main: #d81b60;
+    --text-light: #ff8fab;
+    --border: #ff99cc;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  
+  body {
+    margin: 0;
+    font-family: 'Nunito', sans-serif;
+    background: var(--bg);
+    color: var(--primary);
+    height: 100vh;
+    height: 100dvh; /* Dynamic viewport height for mobile */
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    touch-action: none;
+    user-select: none;
+  }
+
+  /* Header */
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 16px;
+    background: var(--surface);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    z-index: 10;
+    flex-shrink: 0;
+  }
+  
+  header h1 { font-family: 'Fredoka One', cursive; font-size: 18px; margin: 0; }
+  
+  .icon-btn {
+    background: none;
+    border: none;
+    padding: 4px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  
+  .icon-btn svg { width: 20px; height: 20px; stroke: var(--primary); }
+
+  /* Game Container */
+  .game-container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 8px;
+    gap: 8px;
+    overflow: hidden;
+  }
+
+  /* HUD */
+  .hud {
+    display: flex;
+    gap: 12px;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .score-box {
+    background: rgba(255, 255, 255, 0.6);
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--primary);
+    box-shadow: 0 2px 4px rgba(216, 27, 96, 0.1);
+  }
+
+  /* Controls Top */
+  .controls-top {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .diff-group {
+    display: flex;
+    background: rgba(255, 255, 255, 0.5);
+    border-radius: 8px;
+    padding: 2px;
+  }
+
+  .diff-btn {
+    padding: 4px 12px;
+    border: none;
+    background: transparent;
+    color: #888;
+    font-weight: 700;
+    font-size: 12px;
+    cursor: pointer;
+    border-radius: 6px;
+    transition: all 0.2s;
+  }
+
+  .diff-btn.active {
+    background: var(--surface);
+    color: var(--primary);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+  }
+
+  .action-btn {
+    flex: 1;
+    padding: 8px;
+    border: none;
+    border-radius: 8px;
+    font-weight: 800;
+    font-size: 12px;
+    cursor: pointer;
+    transition: transform 0.1s;
+    color: #333;
+    box-shadow: 0 4px 0 rgba(0,0,0,0.1);
+  }
+  
+  .action-btn:active { transform: translateY(2px); box-shadow: none; }
+  
+  .btn-start { background: linear-gradient(135deg, #ff99cc, #ff6b9d); }
+  .btn-pause { background: linear-gradient(135deg, #aaffee, #88ddcc); }
+  .btn-pause:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  /* Canvas Area */
+  .canvas-wrapper {
+    flex: 1;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+    max-height: 50vh;
+  }
+
+  #gameCanvas {
+    border: 4px solid var(--primary);
+    border-radius: 12px;
+    box-shadow: 0 0 0 2px #fff, 0 8px 20px rgba(216, 27, 96, 0.2);
+    background: #ffd1e8;
+    max-width: 100%;
+    max-height: 100%;
+  }
+
+  /* Joystick & D-Pad */
+  .controls-bottom {
+    height: 140px;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  .joystick-area {
+    width: 120px;
+    height: 120px;
+    background: rgba(255, 255, 255, 0.3);
+    border-radius: 50%;
+    position: relative;
+    border: 2px solid rgba(255, 255, 255, 0.5);
+    touch-action: none;
+  }
+
+  .joystick-knob {
+    width: 50px;
+    height: 50px;
+    background: linear-gradient(135deg, var(--primary), #ff5c8d);
+    border-radius: 50%;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    box-shadow: 0 4px 10px rgba(216, 27, 96, 0.3);
+    pointer-events: none;
+    transition: transform 0.05s linear;
+  }
+
+  .dpad { display: none; position: relative; width: 120px; height: 120px; }
+  
+  .d-btn {
+    position: absolute;
+    width: 40px;
+    height: 40px;
+    background: var(--surface);
+    border: none;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 3px 0 rgba(0,0,0,0.1);
+    color: var(--primary);
+  }
+  .d-btn:active { transform: translateY(2px); box-shadow: none; }
+  .d-up { top: 0; left: 50%; transform: translateX(-50%); }
+  .d-down { bottom: 0; left: 50%; transform: translateX(-50%); }
+  .d-left { left: 0; top: 50%; transform: translateY(-50%); }
+  .d-right { right: 0; top: 50%; transform: translateY(-50%); }
+
+  /* Modals */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(216, 27, 96, 0.4);
+    backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+    padding: 20px;
+  }
+
+  .modal-overlay.show { opacity: 1; pointer-events: auto; }
+
+  .modal-card {
+    background: var(--surface);
+    border-radius: 16px;
+    padding: 20px;
+    width: 100%;
+    max-width: 320px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+  }
+
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+  
+  .modal-title { font-family: 'Fredoka One'; font-size: 18px; color: var(--primary); margin: 0; }
+  .modal-close { background: none; border: none; font-size: 20px; cursor: pointer; color: #999; padding: 4px; }
+
+  .settings-group { margin-bottom: 16px; }
+  .settings-label { font-size: 12px; font-weight: 700; color: #666; margin-bottom: 8px; display: block; }
+  
+  .option-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    font-size: 14px;
+  }
+
+  .toggle-chk {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--primary);
+    cursor: pointer;
+  }
+
+  .radio-group { display: flex; gap: 12px; }
+  
+  .radio-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    font-size: 14px;
+  }
+  
+  .radio-item input { accent-color: var(--primary); }
+
+  /* Skin Grid */
+  .skin-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 8px;
+    max-height: 300px;
+    overflow-y: auto;
+    padding: 4px;
+  }
+
+  .skin-item {
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: transform 0.2s, border-color 0.2s;
+  }
+
+  .skin-item.selected { border-color: #333; transform: scale(1.1); }
+  .skin-item:active { transform: scale(0.95); }
+
+  /* Game Over */
+  .game-over-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+    z-index: 50;
+  }
+  
+  .game-over-overlay.show { opacity: 1; pointer-events: auto; }
+  
+  .go-title {
+    font-family: 'Fredoka One';
+    font-size: 32px;
+    color: #fff;
+    text-shadow: 0 4px 10px rgba(255, 107, 157, 0.5);
+    margin-bottom: 10px;
+  }
+  
+  .go-score { font-size: 20px; color: #ffc4d6; margin-bottom: 20px; }
+  
+  .go-btn {
+    padding: 10px 30px;
+    background: #fff;
+    color: var(--primary);
+    font-weight: 800;
+    border: none;
+    border-radius: 20px;
+    font-size: 16px;
+    cursor: pointer;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+  }
+
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Candy Snake</h1>
+  <div style="display: flex; gap: 8px;">
+    <button class="icon-btn" id="openSkinsBtn">
+      <div style="width:20px; height:20px; border-radius:50%; background: conic-gradient(red, yellow, lime, aqua, blue, magenta, red);"></div>
+    </button>
+    <button class="icon-btn" id="openSettingsBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3"></circle>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<div class="game-container">
+  <div class="hud">
+    <div class="score-box">Score: <span id="scoreVal">0</span></div>
+    <div class="score-box">High: <span id="highVal">0</span></div>
+  </div>
+
+  <div class="controls-top">
+    <div class="diff-group">
+      <button class="diff-btn" data-diff="easy">Easy</button>
+      <button class="diff-btn active" data-diff="medium">Medium</button>
+      <button class="diff-btn" data-diff="hard">Hard</button>
+    </div>
+  </div>
+
+  <div class="controls-top">
+    <button class="action-btn btn-start" id="startBtn">Start / Restart</button>
+    <button class="action-btn btn-pause" id="pauseBtn" disabled>Pause</button>
+  </div>
+
+  <div class="canvas-wrapper">
+    <canvas id="gameCanvas"></canvas>
+    <div class="game-over-overlay" id="gameOverScreen">
+      <div class="go-title">GAME OVER</div>
+      <div class="go-score">Score: <span id="goScore">0</span></div>
+      <button class="go-btn" id="retryBtn">Play Again</button>
+    </div>
+  </div>
+
+  <div class="controls-bottom" id="controlsArea">
+    <!-- Joystick or D-Pad will be rendered here -->
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3 class="modal-title">Settings</h3>
+      <button class="modal-close" onclick="toggleModal('settingsModal', false)">X</button>
+    </div>
+    <div class="settings-group">
+      <div class="option-row">
+        <span>Sound Effects</span>
+        <input type="checkbox" class="toggle-chk" id="soundChk" checked>
+      </div>
+    </div>
+    <div class="settings-group">
+      <span class="settings-label">Control Type</span>
+      <div class="radio-group">
+        <label class="radio-item"><input type="radio" name="ctrl" value="joystick" checked> Joystick</label>
+        <label class="radio-item"><input type="radio" name="ctrl" value="dpad"> D-Pad</label>
+      </div>
+    </div>
+    <div class="settings-group">
+      <span class="settings-label">Wall Mode</span>
+      <div class="radio-group">
+        <label class="radio-item"><input type="radio" name="wall" value="wrap" checked> Wrap</label>
+        <label class="radio-item"><input type="radio" name="wall" value="die"> Game Over</label>
+      </div>
+    </div>
+    <button class="action-btn btn-start" style="width: 100%; margin-top: 10px;" onclick="toggleModal('settingsModal', false)">Done</button>
+  </div>
+</div>
+
+<!-- Skins Modal -->
+<div class="modal-overlay" id="skinsModal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3 class="modal-title">Snake Skins</h3>
+      <button class="modal-close" onclick="toggleModal('skinsModal', false)">X</button>
+    </div>
+    <div class="skin-grid" id="skinGridContainer"></div>
+  </div>
+</div>
+
+<script>
+// ============ LOGIC ============
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+// Game State
+const state = {
+  snake: [],
+  dir: { x: 1, y: 0 },
+  nextDir: null,
+  food: { x: 0, y: 0 },
+  specialFood: null,
+  score: 0,
+  highScore: 0,
+  isRunning: false,
+  isPaused: false,
+  gameOver: false,
+  speed: 7,
+  baseSpeed: 7,
+  cols: 20,
+  rows: 20,
+  tileSize: 20,
+  hueOffset: 0,
+  foodCounter: 0,
+  lastTime: 0,
+  skinIndex: 0,
+  ctrlType: 'joystick',
+  wallMode: 'wrap',
+  soundOn: true,
+  audioCtx: null,
+  musicInt: null
+};
+
+// Generate Skins
+const skins = [];
+for (let i = 0; i < 312; i++) {
+  const h = (i * 137.5) % 360;
+  skins.push({
+    head: `hsl(${h}, 70%, 45%)`,
+    body: [`hsl(${h}, 70%, 55%)`, `hsl(${(h+20)%360}, 70%, 50%)`]
+  });
+}
+skins.push({ head: 'conic-gradient(red, yellow, lime, aqua, blue, magenta, red)', body: ['rainbow'] });
+
+// DOM Elements
+const scoreEl = document.getElementById('scoreVal');
+const highEl = document.getElementById('highVal');
+const pauseBtn = document.getElementById('pauseBtn');
+const gameOverScreen = document.getElementById('gameOverScreen');
+const goScoreEl = document.getElementById('goScore');
+const skinGrid = document.getElementById('skinGridContainer');
+const controlsArea = document.getElementById('controlsArea');
+
+// Init
+function init() {
+  // Load High Score
+  const hs = localStorage.getItem('snake_high_score_entry');
+  if (hs) { state.highScore = parseInt(hs); highEl.textContent = hs; }
+
+  // Build Skin Grid
+  skins.forEach((skin, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'skin-item';
+    if (idx === state.skinIndex) btn.classList.add('selected');
+    if (idx === skins.length - 1) {
+      btn.style.background = 'conic-gradient(red, yellow, lime, aqua, blue, magenta, red)';
+    } else {
+      btn.style.background = skin.head;
+    }
+    btn.onclick = () => {
+      state.skinIndex = idx;
+      document.querySelectorAll('.skin-item').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+    };
+    skinGrid.appendChild(btn);
+  });
+
+  // Render Controls
+  renderControls();
+  setupCanvas();
+  
+  // Event Listeners
+  window.addEventListener('resize', setupCanvas);
+  document.addEventListener('keydown', handleKey);
+  
+  // Settings listeners
+  document.querySelectorAll('input[name="ctrl"]').forEach(el => el.onchange = (e) => { state.ctrlType = e.target.value; renderControls(); });
+  document.querySelectorAll('input[name="wall"]').forEach(el => el.onchange = (e) => state.wallMode = e.target.value);
+  document.getElementById('soundChk').onchange = (e) => state.soundOn = e.target.checked;
+  
+  // Buttons
+  document.getElementById('startBtn').onclick = startGame;
+  pauseBtn.onclick = togglePause;
+  document.getElementById('retryBtn').onclick = startGame;
+  document.getElementById('openSettingsBtn').onclick = () => toggleModal('settingsModal', true);
+  document.getElementById('openSkinsBtn').onclick = () => toggleModal('skinsModal', true);
+  
+  // Diff buttons
+  document.querySelectorAll('.diff-btn').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const sp = { easy: 4, medium: 7, hard: 12 };
+      state.baseSpeed = sp[btn.dataset.diff];
+      state.speed = sp[btn.dataset.diff];
+    };
+  });
+  
+  draw();
+}
+
+function setupCanvas() {
+  const size = Math.min(window.innerWidth - 16, window.innerHeight * 0.45, 400);
+  canvas.width = size;
+  canvas.height = size;
+  state.tileSize = size / state.cols;
+  draw();
+}
+
+function renderControls() {
+  controlsArea.innerHTML = '';
+  
+  if (state.ctrlType === 'joystick') {
+    const area = document.createElement('div');
+    area.className = 'joystick-area';
+    const knob = document.createElement('div');
+    knob.className = 'joystick-knob';
+    knob.id = 'joystickKnob';
+    area.appendChild(knob);
+    
+    // Joystick Logic
+    let dragging = false;
+    const startDrag = (e) => {
+      dragging = true;
+      moveDrag(e);
+    };
+    const endDrag = () => {
+      dragging = false;
+      knob.style.transform = 'translate(-50%, -50%)';
+    };
+    const moveDrag = (e) => {
+      if (!dragging) return;
+      const rect = area.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const touch = e.touches ? e.touches[0] : e;
+      const dx = touch.clientX - cx;
+      const dy = touch.clientY - cy;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      const max = rect.width / 2 - 25;
+      
+      const moveX = dist > max ? (dx/dist)*max : dx;
+      const moveY = dist > max ? (dy/dist)*max : dy;
+      
+      knob.style.transform = `translate(calc(-50% + ${moveX}px), calc(-50% + ${moveY}px))`;
+      
+      if (dist > 10) {
+        if (Math.abs(dx) > Math.abs(dy)) setDir(dx > 0 ? 1 : -1, 0);
+        else setDir(0, dy > 0 ? 1 : -1);
+      }
+    };
+    
+    area.addEventListener('mousedown', startDrag);
+    area.addEventListener('touchstart', startDrag, { passive: false });
+    window.addEventListener('mouseup', endDrag);
+    window.addEventListener('touchend', endDrag);
+    window.addEventListener('mousemove', moveDrag);
+    window.addEventListener('touchmove', moveDrag, { passive: false });
+    
+    controlsArea.appendChild(area);
+  } else {
+    const dpad = document.createElement('div');
+    dpad.className = 'dpad';
+    dpad.style.display = 'grid';
+    dpad.innerHTML = `
+      <button class="d-btn d-up" onclick="setDir(0,-1)">▲</button>
+      <button class="d-btn d-down" onclick="setDir(0,1)">▼</button>
+      <button class="d-btn d-left" onclick="setDir(-1,0)">◀</button>
+      <button class="d-btn d-right" onclick="setDir(1,0)">▶</button>
+    `;
+    controlsArea.appendChild(dpad);
+  }
+}
+
+function toggleModal(id, show) {
+  document.getElementById(id).classList.toggle('show', show);
+}
+
+function setDir(x, y) {
+  // Prevent 180 turn
+  if (state.dir.x === -x && state.dir.y === -y) return;
+  if (state.dir.x === x && state.dir.y === y) return;
+  state.nextDir = { x, y };
+}
+
+function handleKey(e) {
+  if (e.key === 'ArrowUp' || e.key.toLowerCase() === 'w') setDir(0, -1);
+  if (e.key === 'ArrowDown' || e.key.toLowerCase() === 's') setDir(0, 1);
+  if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') setDir(-1, 0);
+  if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') setDir(1, 0);
+  if (e.key === ' ') togglePause();
+}
+
+function startGame() {
+  state.snake = [{ x: Math.floor(state.cols/2), y: Math.floor(state.rows/2) }];
+  state.dir = { x: 1, y: 0 };
+  state.nextDir = null;
+  state.score = 0;
+  state.gameOver = false;
+  state.isPaused = false;
+  state.isRunning = true;
+  state.speed = state.baseSpeed;
+  state.foodCounter = 0;
+  state.specialFood = null;
+  
+  scoreEl.textContent = '0';
+  gameOverScreen.classList.remove('show');
+  pauseBtn.disabled = false;
+  pauseBtn.textContent = 'Pause';
+  
+  spawnFood();
+  startMusic();
+  requestAnimationFrame(gameLoop);
+}
+
+function togglePause() {
+  if (state.gameOver || !state.isRunning) return;
+  state.isPaused = !state.isPaused;
+  pauseBtn.textContent = state.isPaused ? 'Resume' : 'Pause';
+  if (!state.isPaused) {
+    startMusic();
+    requestAnimationFrame(gameLoop);
+  } else {
+    stopMusic();
+  }
+}
+
+function gameLoop(time) {
+  if (state.gameOver || state.isPaused) return;
+  
+  if (!state.lastTime) state.lastTime = time;
+  if (time - state.lastTime > 1000 / state.speed) {
+    update();
+    draw();
+    state.lastTime = time;
+  }
+  requestAnimationFrame(gameLoop);
+}
+
+function update() {
+  // Apply direction
+  if (state.nextDir) {
+    state.dir = state.nextDir;
+    state.nextDir = null;
+  }
+  
+  const head = { x: state.snake[0].x + state.dir.x, y: state.snake[0].y + state.dir.y };
+  
+  // Wall collision
+  if (state.wallMode === 'die') {
+    if (head.x <= 0 || head.x >= state.cols - 1 || head.y <= 0 || head.y >= state.rows - 1) {
+      endGame(); return;
+    }
+  } else {
+    if (head.x <= 0) head.x = state.cols - 2;
+    if (head.x >= state.cols - 1) head.x = 1;
+    if (head.y <= 0) head.y = state.rows - 2;
+    if (head.y >= state.rows - 1) head.y = 1;
+  }
+  
+  // Self collision
+  if (state.snake.some(s => s.x === head.x && s.y === head.y)) {
+    endGame(); return;
+  }
+  
+  state.snake.unshift(head);
+  
+  // Eat Food
+  if (head.x === state.food.x && head.y === state.food.y) {
+    state.score++;
+    state.foodCounter++;
+    scoreEl.textContent = state.score;
+    playTone(880);
+    spawnFood();
+    state.speed = state.baseSpeed + Math.min(10, Math.floor(state.score / 5));
+  } else if (state.specialFood && head.x === state.specialFood.x && head.y === state.specialFood.y) {
+    const bonus = state.specialFood.type === 'peacock' ? 5 : 10;
+    state.score += bonus;
+    scoreEl.textContent = state.score;
+    playTone(1500);
+    state.specialFood = null;
+    spawnFood();
+  } else {
+    state.snake.pop();
+  }
+  
+  // Special food logic
+  if (!state.specialFood && state.foodCounter > 0 && state.foodCounter % 7 === 0) {
+    const pos = getRandomEmpty();
+    if (pos) {
+      const type = Math.random() > 0.5 ? 'peacock' : 'flamingo';
+      state.specialFood = { ...pos, type, spawnTime: Date.now(), duration: 5000 };
+      state.foodCounter++;
+    }
+  }
+  
+  // Special food expiry
+  if (state.specialFood && Date.now() - state.specialFood.spawnTime > state.specialFood.duration) {
+    state.specialFood = null;
+  }
+  
+  state.hueOffset += 2;
+}
+
+function spawnFood() {
+  const pos = getRandomEmpty();
+  if (pos) state.food = pos;
+}
+
+function getRandomEmpty() {
+  let x, y, attempts = 0;
+  do {
+    x = Math.floor(Math.random() * (state.cols - 2)) + 1;
+    y = Math.floor(Math.random() * (state.rows - 2)) + 1;
+    attempts++;
+    if (attempts > 100) return { x: 1, y: 1 };
+  } while (state.snake.some(s => s.x === x && s.y === y));
+  return { x, y };
+}
+
+function endGame() {
+  state.gameOver = true;
+  state.isRunning = false;
+  stopMusic();
+  playTone(120, 'sawtooth');
+  
+  if (state.score > state.highScore) {
+    state.highScore = state.score;
+    localStorage.setItem('snake_high_score_entry', String(state.score));
+    highEl.textContent = state.score;
+  }
+  
+  goScoreEl.textContent = state.score;
+  gameOverScreen.classList.add('show');
+  pauseBtn.disabled = true;
+}
+
+function draw() {
+  const { tileSize, cols, rows } = state;
+  
+  // Background
+  ctx.fillStyle = '#ffd1e8';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  
+  // Rainbow Walls
+  const now = Date.now() / 1000;
+  for (let i = 0; i < cols; i++) {
+    for (let j = 0; j < rows; j++) {
+      if (i === 0 || i === cols - 1 || j === 0 || j === rows - 1) {
+        const h = (state.hueOffset + i * 12 + j * 8 + Math.floor(now * 30)) % 360;
+        ctx.fillStyle = `hsl(${h}, 100%, 65%)`;
+        ctx.fillRect(i * tileSize, j * tileSize, tileSize, tileSize);
+      }
+    }
+  }
+  
+  // Food
+  ctx.font = `${tileSize * 1.2}px Arial`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('🐔', state.food.x * tileSize + tileSize/2, state.food.y * tileSize + tileSize/2);
+  
+  // Special Food
+  if (state.specialFood) {
+    const emoji = state.specialFood.type === 'peacock' ? '🦚' : '🦩';
+    ctx.fillText(emoji, state.specialFood.x * tileSize + tileSize/2, state.specialFood.y * tileSize + tileSize/2);
+  }
+  
+  // Snake
+  const skin = skins[state.skinIndex];
+  const isRainbow = state.skinIndex === skins.length - 1;
+  
+  state.snake.forEach((seg, i) => {
+    const x = seg.x * tileSize + tileSize/2;
+    const y = seg.y * tileSize + tileSize/2;
+    const r = tileSize/2 - 1;
+    
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    
+    let color;
+    if (isRainbow) {
+      color = `hsl(${(state.hueOffset + i * 20) % 360}, 100%, 65%)`;
+    } else {
+      color = i === 0 ? skin.head : skin.body[i % skin.body.length];
+    }
+    
+    ctx.fillStyle = color;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = i === 0 ? 10 : 5;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    
+    // Eyes on head
+    if (i === 0) {
+      ctx.fillStyle = 'white';
+      const eyeOff = tileSize * 0.18;
+      const eyeSize = tileSize * 0.22;
+      
+      // Rotate eyes based on direction
+      let e1x = x + eyeOff, e1y = y - eyeOff;
+      let e2x = x + eyeOff, e2y = y + eyeOff;
+      
+      if (state.dir.x === -1) { e1x = x - eyeOff; e2x = x - eyeOff; }
+      else if (state.dir.y === 1) { e1y = y + eyeOff; e2y = y + eyeOff; e1x = x - eyeOff; e2x = x + eyeOff; }
+      else if (state.dir.y === -1) { e1y = y - eyeOff; e2y = y - eyeOff; e1x = x - eyeOff; e2x = x + eyeOff; }
+      
+      ctx.beginPath();
+      ctx.arc(e1x, e1y, eyeSize, 0, Math.PI * 2);
+      ctx.arc(e2x, e2y, eyeSize, 0, Math.PI * 2);
+      ctx.fill();
+      
+      ctx.fillStyle = 'black';
+      ctx.beginPath();
+      ctx.arc(e1x, e1y, eyeSize/2, 0, Math.PI * 2);
+      ctx.arc(e2x, e2y, eyeSize/2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
+}
+
+// ============ AUDIO ============
+function initAudio() {
+  if (!state.audioCtx) {
+    try { state.audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) {}
+  }
+}
+
+function playTone(freq, type = 'sine', dur = 0.08) {
+  if (!state.soundOn) return;
+  initAudio();
+  if (!state.audioCtx) return;
+  try {
+    const o = state.audioCtx.createOscillator();
+    const g = state.audioCtx.createGain();
+    o.type = type;
+    o.frequency.value = freq;
+    g.gain.value = 0.15;
+    o.connect(g);
+    g.connect(state.audioCtx.destination);
+    o.start();
+    g.gain.exponentialRampToValueAtTime(0.001, state.audioCtx.currentTime + dur);
+    o.stop(state.audioCtx.currentTime + dur + 0.05);
+  } catch(e) {}
+}
+
+function startMusic() {
+  if (!state.soundOn) return;
+  stopMusic();
+  initAudio();
+  if (!state.audioCtx) return;
+  if (state.audioCtx.state === 'suspended') state.audioCtx.resume();
+  
+  const melody = [
+    { f: 523, d: 0.2 }, { f: 659, d: 0.2 }, { f: 784, d: 0.2 }, { f: 1047, d: 0.4 },
+    { f: 880, d: 0.2 }, { f: 784, d: 0.2 }, { f: 659, d: 0.2 }, { f: 523, d: 0.4 }
+  ];
+  let step = 0;
+  
+  state.musicInt = setInterval(() => {
+    if (state.isPaused || state.gameOver || !state.soundOn) return;
+    
+    const note = melody[step % melody.length];
+    playTone(note.f, 'sine', note.d);
+    step++;
+  }, 400);
+}
+
+function stopMusic() {
+  if (state.musicInt) {
+    clearInterval(state.musicInt);
+    state.musicInt = null;
+  }
+}
+
+// Start
+init();
+
+</script>
+</body>
+</html>
